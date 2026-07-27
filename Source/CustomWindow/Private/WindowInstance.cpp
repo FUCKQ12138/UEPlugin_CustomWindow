@@ -7,7 +7,6 @@ void UWindowInstance::Shutdown()
     if (WindowManagerInstance)
     {
         WindowManagerInstance->DestroyAllWindows();
-        WindowManagerInstance->RemoveFromRoot();
         WindowManagerInstance = nullptr;
     }
     Super::Shutdown();
@@ -16,7 +15,6 @@ void UWindowInstance::Shutdown()
 void UWindowInstance::OnStart()
 {
     WindowManagerInstance = NewObject<UWindowManager>();
-    WindowManagerInstance->AddToRoot();
 }
 
 void UWindowInstance::TestTabWindow()
@@ -28,9 +26,7 @@ void UWindowInstance::TestTabWindow()
     }
 
     UUserWidget* Widget1 = NewObject<UUserWidget>(this);
-    Widget1->AddToRoot();
     UUserWidget* Widget2 = NewObject<UUserWidget>(this);
-    Widget2->AddToRoot();
 
     WindowManagerInstance->CreateWindow(TEXT("红色面板"), Widget1,
         FWindowInfo(FVector2D(800, 600), true, false, TEXT("红色面板"), EWindowSizeRule::UserSized, 5.0f));

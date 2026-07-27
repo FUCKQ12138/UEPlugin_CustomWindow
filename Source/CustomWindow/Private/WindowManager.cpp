@@ -223,15 +223,7 @@ void UWindowManager::RemoveEntry(const FString& WindowName)
     auto Entry = *Ptr;
     Windows.Remove(WindowName);
 
-    for (auto* Widget : Entry->Panels)
-    {
-        if (Widget)
-        {
-            Widget->RemoveFromRoot();
-            Widget->MarkAsGarbage();
-        }
-    }
-    Entry->Panels.Empty();
+    Entry->TabManager.Reset();
     Entry->TabNames.Empty();
 
     if (Entry->SlateWindow.IsValid())
@@ -239,5 +231,10 @@ void UWindowManager::RemoveEntry(const FString& WindowName)
         Entry->SlateWindow->SetContent(SNew(SSpacer));
         FSlateApplication::Get().DestroyWindowImmediately(Entry->SlateWindow.ToSharedRef());
     }
-    Entry->TabManager.Reset();
+
+    for (auto* Widget : Entry->Panels)
+    {
+        if (Widget) Widget->RemoveFromRoot();
+    }
+    Entry->Panels.Empty();
 }
