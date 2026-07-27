@@ -40,7 +40,10 @@ void UWindowFunctionLibrary::LoadWindow(UObject* WorldContextObject, FText Panel
         GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("GameInstance must be WindowInstance to use CustomWindow"));
         return;
     }
-    Mgr->SwitchToPanel(PanelName.ToString(), 0);
+    FString Name = PanelName.ToString();
+    int32 Index = Mgr->FindPanelIndexByTabName(Name);
+    if (Index >= 0)
+        Mgr->SwitchToPanel(Name, Index);
 }
 
 void UWindowFunctionLibrary::DestroyAllWindow(UObject* WorldContextObject)

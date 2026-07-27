@@ -9,6 +9,8 @@
 #include "SlateGlobals.h"
 #include "Styling/CoreStyle.h"
 
+static const FString DefaultWindowName = TEXT("DefaultWindow");
+
 struct FWindowEntry
 {
     TSharedPtr<SWindow> SlateWindow;
@@ -19,7 +21,7 @@ struct FWindowEntry
     FWindowInfo Info;
 };
 
-void UWindowManager::RebuildMainLayout(const FString& WindowName, FWindowEntry* Entry)
+void UWindowManager::RebuildMainLayout(FWindowEntry* Entry)
 {
     auto NewTabBar = SNew(SHorizontalBox);
     TWeakObjectPtr<UWindowManager> WeakThis(this);
@@ -36,10 +38,10 @@ void UWindowManager::RebuildMainLayout(const FString& WindowName, FWindowEntry* 
                 SNew(SButton)
                     .ContentPadding(FMargin(12, 3, 12, 3))
                     .ButtonColorAndOpacity(bIsActive ? FLinearColor(0.25f, 0.25f, 0.25f) : FLinearColor(0.12f, 0.12f, 0.12f))
-                    .OnClicked_Lambda([WeakThis, WindowName, TabIdx]()
+                    .OnClicked_Lambda([WeakThis, TabIdx]()
                     {
                         if (WeakThis.IsValid())
-                            WeakThis->SwitchToPanel(WindowName, TabIdx);
+                            WeakThis->SwitchToPanel(DefaultWindowName, TabIdx);
                         return FReply::Handled();
                     })
                     [
@@ -70,26 +72,26 @@ void UWindowManager::RebuildMainLayout(const FString& WindowName, FWindowEntry* 
     Entry->SlateWindow->SetContent(NewLayout);
 }
 
-bool UWindowManager::CreateWindow(const FString& WindowName, UUserWidget* Widget, const FWindowInfo& Info)
+bool UWindowManager::CreateWindow(const FString& TabName, UUserWidget* Widget, const FWindowInfo& Info)
 {
     if (!Widget)
         return false;
 
-    if (auto* Entry = FindEntry(WindowName))
+    if (auto* Entry = FindEntry(DefaultWindowName))
     {
         int32 Index = Entry->Panels.Add(Widget);
-        Entry->TabNames.Add(Info.TitleName);
+        Entry->TabNames.Add(TabName);
         Widget->AddToRoot();
         Entry->ActivePanelIndex = Index;
         Entry->ContentBox->SetContent(Widget->TakeWidget());
-        RebuildMainLayout(WindowName, Entry);
+        RebuildMainLayout(Entry);
         return true;
     }
 
     auto Entry = MakeShared<FWindowEntry>();
     Entry->Info = Info;
     Entry->Panels.Add(Widget);
-    Entry->TabNames.Add(Info.TitleName);
+    Entry->TabNames.Add(TabName);
 
     Entry->ContentBox = SNew(SBox)
         [ Widget->TakeWidget() ];
@@ -109,22 +111,22 @@ bool UWindowManager::CreateWindow(const FString& WindowName, UUserWidget* Widget
         .IsTopmostWindow(Info.IsTop);
 
     TWeakObjectPtr<UWindowManager> WeakThis(this);
-    Entry->SlateWindow->GetOnWindowClosedEvent().AddLambda([WeakThis, WindowName](const TSharedRef<SWindow>&)
+    Entry->SlateWindow->GetOnWindowClosedEvent().AddLambda([WeakThis](const TSharedRef<SWindow>&)
     {
         if (!WeakThis.IsValid())
             return;
-        auto Ptr = WeakThis->Windows.Find(WindowName);
+        auto Ptr = WeakThis->Windows.Find(DefaultWindowName);
         if (Ptr)
         {
             for (auto* W : (*Ptr)->Panels)
             {
                 if (W) W->RemoveFromRoot();
             }
-            WeakThis->Windows.Remove(WindowName);
+            WeakThis->Windows.Remove(DefaultWindowName);
         }
     });
 
-    RebuildMainLayout(WindowName, &Entry.Get());
+    RebuildMainLayout(&Entry.Get());
 
     FSlateApplication::Get().AddWindow(Entry->SlateWindow.ToSharedRef(), true);
     Entry->SlateWindow->SetWindowMode(EWindowMode::Windowed);
@@ -133,16 +135,16 @@ bool UWindowManager::CreateWindow(const FString& WindowName, UUserWidget* Widget
     Widget->AddToRoot();
     FSlateThrottleManager::Get().DisableThrottle(true);
 
-    Windows.Add(WindowName, Entry);
+    Windows.Add(DefaultWindowName, Entry);
     return true;
 }
 
-int32 UWindowManager::AddPanelToWindow(const FString& WindowName, const FString& TabName, UUserWidget* Widget)
+int32 UWindowManager::AddPanelToWindow(const FString& /*WindowName*/, const FString& TabName, UUserWidget* Widget)
 {
     if (!Widget)
         return -1;
 
-    auto* Entry = FindEntry(WindowName);
+    auto* Entry = FindEntry(DefaultWindowName);
     if (!Entry)
         return -1;
 
@@ -151,13 +153,13 @@ int32 UWindowManager::AddPanelToWindow(const FString& WindowName, const FString&
     Widget->AddToRoot();
     Entry->ActivePanelIndex = Index;
     Entry->ContentBox->SetContent(Widget->TakeWidget());
-    RebuildMainLayout(WindowName, Entry);
+    RebuildMainLayout(Entry);
     return Index;
 }
 
-bool UWindowManager::SwitchToPanel(const FString& WindowName, int32 PanelIndex)
+bool UWindowManager::SwitchToPanel(const FString& /*WindowName*/, int32 PanelIndex)
 {
-    auto* Entry = FindEntry(WindowName);
+    auto* Entry = FindEntry(DefaultWindowName);
     if (!Entry || !Entry->Panels.IsValidIndex(PanelIndex))
         return false;
 
@@ -166,13 +168,13 @@ bool UWindowManager::SwitchToPanel(const FString& WindowName, int32 PanelIndex)
 
     Entry->ActivePanelIndex = PanelIndex;
     Entry->ContentBox->SetContent(Entry->Panels[PanelIndex]->TakeWidget());
-    RebuildMainLayout(WindowName, Entry);
+    RebuildMainLayout(Entry);
     return true;
 }
 
-bool UWindowManager::RemovePanelFromWindow(const FString& WindowName, int32 PanelIndex)
+bool UWindowManager::RemovePanelFromWindow(const FString& /*WindowName*/, int32 PanelIndex)
 {
-    auto* Entry = FindEntry(WindowName);
+    auto* Entry = FindEntry(DefaultWindowName);
     if (!Entry || !Entry->Panels.IsValidIndex(PanelIndex))
         return false;
 
@@ -183,7 +185,7 @@ bool UWindowManager::RemovePanelFromWindow(const FString& WindowName, int32 Pane
 
     if (Entry->Panels.Num() == 0)
     {
-        RemoveEntry(WindowName);
+        RemoveEntry(DefaultWindowName);
         return true;
     }
 
@@ -197,17 +199,17 @@ bool UWindowManager::RemovePanelFromWindow(const FString& WindowName, int32 Pane
     }
 
     Entry->ContentBox->SetContent(Entry->Panels[Entry->ActivePanelIndex]->TakeWidget());
-    RebuildMainLayout(WindowName, Entry);
+    RebuildMainLayout(Entry);
     return true;
 }
 
-bool UWindowManager::DestroyWindow(const FString& WindowName)
+bool UWindowManager::DestroyWindow(const FString& /*WindowName*/)
 {
-    auto* Entry = FindEntry(WindowName);
+    auto* Entry = FindEntry(DefaultWindowName);
     if (!Entry)
         return false;
 
-    RemoveEntry(WindowName);
+    RemoveEntry(DefaultWindowName);
     return true;
 }
 
@@ -221,10 +223,23 @@ void UWindowManager::DestroyAllWindows()
     }
 }
 
-int32 UWindowManager::GetPanelCount(const FString& WindowName) const
+int32 UWindowManager::GetPanelCount(const FString& /*WindowName*/) const
 {
-    auto Ptr = Windows.Find(WindowName);
+    auto Ptr = Windows.Find(DefaultWindowName);
     return Ptr ? (*Ptr)->Panels.Num() : 0;
+}
+
+int32 UWindowManager::FindPanelIndexByTabName(const FString& TabName) const
+{
+    auto Ptr = Windows.Find(DefaultWindowName);
+    if (!Ptr)
+        return -1;
+    for (int32 i = 0; i < (*Ptr)->TabNames.Num(); i++)
+    {
+        if ((*Ptr)->TabNames[i] == TabName)
+            return i;
+    }
+    return -1;
 }
 
 FWindowEntry* UWindowManager::FindEntry(const FString& WindowName)
