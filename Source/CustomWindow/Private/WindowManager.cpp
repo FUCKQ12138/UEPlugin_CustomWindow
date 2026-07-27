@@ -237,7 +237,7 @@ void UWindowManager::RemoveEntry(const FString& WindowName)
     if (Entry->SlateWindow.IsValid())
     {
         Entry->SlateWindow->SetContent(SNew(SSpacer));
-        Entry->SlateWindow->RequestDestroyWindow();
+        FSlateApplication::Get().DestroyWindowImmediately(Entry->SlateWindow.ToSharedRef());
     }
     Entry->TabManager.Reset();
 }

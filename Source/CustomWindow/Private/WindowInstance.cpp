@@ -4,13 +4,13 @@
 
 void UWindowInstance::Shutdown()
 {
-    Super::Shutdown();
     if (WindowManagerInstance)
     {
         WindowManagerInstance->DestroyAllWindows();
         WindowManagerInstance->RemoveFromRoot();
         WindowManagerInstance = nullptr;
     }
+    Super::Shutdown();
 }
 
 void UWindowInstance::OnStart()
