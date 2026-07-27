@@ -106,12 +106,13 @@ bool UWindowManager::CreateWindow(const FString& TabName, UUserWidget* Widget, c
         .ClientSize(Info.Size)
         .SizingRule((ESizingRule)Info.WindowSizingRule)
         .Title(FText::FromString(Info.TitleName))
-        .CreateTitleBar(false)
+        .CreateTitleBar(true)
         .UseOSWindowBorder(false)
         .UserResizeBorder(true)
         .LayoutBorder(Info.WindowBorderMargin)
-        .HasCloseButton(false)
+        .HasCloseButton(true)
         .SupportsMaximize(true)
+        .SupportsMinimize(true)
         .IsTopmostWindow(Info.IsTop);
 
     TWeakObjectPtr<UWindowManager> WeakThis(this);
