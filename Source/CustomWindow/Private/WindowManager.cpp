@@ -32,11 +32,11 @@ void UWindowManager::RebuildMainLayout(FWindowEntry* Entry)
 
         NewTabBar->AddSlot()
             .AutoWidth()
-            .Padding(FMargin(0))
+            .Padding(FMargin(2, 0, 2, 0))
             [
                 SNew(SButton)
-                    .ContentPadding(FMargin(8, 3, 8, 3))
-                    .ButtonColorAndOpacity(bIsActive ? FLinearColor(0.18f, 0.18f, 0.18f) : FLinearColor(0.08f, 0.08f, 0.08f))
+                    .ContentPadding(FMargin(14, 4, 14, 4))
+                    .ButtonColorAndOpacity(bIsActive ? FLinearColor(0.32f, 0.32f, 0.32f) : FLinearColor(0.09f, 0.09f, 0.09f))
                     .OnClicked_Lambda([WeakThis, TabIdx]()
                     {
                         if (WeakThis.IsValid())
@@ -46,8 +46,8 @@ void UWindowManager::RebuildMainLayout(FWindowEntry* Entry)
                     [
                         SNew(STextBlock)
                             .Text(FText::FromString(TabTitles[i]))
-                            .ColorAndOpacity(bIsActive ? FLinearColor::White : FLinearColor(0.75f, 0.75f, 0.75f))
-                            .Font(FCoreStyle::GetDefaultFontStyle("Regular", 10))
+                            .ColorAndOpacity(bIsActive ? FLinearColor::White : FLinearColor(0.85f, 0.85f, 0.85f))
+                            .Font(FCoreStyle::GetDefaultFontStyle("Regular", 11))
                     ]
             ];
     }
