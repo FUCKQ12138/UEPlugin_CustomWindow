@@ -6,7 +6,6 @@
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/SWindow.h"
 #include "Widgets/Layout/SSpacer.h"
-#include "Widgets/SOverlay.h"
 #include "Framework/Application/SlateApplication.h"
 #include "SlateGlobals.h"
 #include "Styling/CoreStyle.h"
@@ -31,45 +30,12 @@ void UWindowManager::RebuildMainLayout(FWindowEntry* Entry)
         int32 TabIdx = i;
         bool bIsActive = (i == Entry->ActivePanelIndex);
 
-        TSharedRef<SOverlay> TabContent = SNew(SOverlay)
-            + SOverlay::Slot()
-            .VAlign(VAlign_Center)
-            .Padding(FMargin(8, 0, 0, 0))
-            [
-                SNew(STextBlock)
-                    .Text(FText::FromString(TabTitles[i]))
-                    .ColorAndOpacity(bIsActive ? FLinearColor::White : FLinearColor(0.75f, 0.75f, 0.75f))
-                    .Font(FCoreStyle::GetDefaultFontStyle("Regular", 10))
-            ]
-            + SOverlay::Slot()
-            .HAlign(HAlign_Right)
-            .VAlign(VAlign_Center)
-            .Padding(FMargin(0, 0, 4, 0))
-            [
-                SNew(SButton)
-                    .ButtonStyle(FCoreStyle::Get(), "NoBorder")
-                    .ContentPadding(FMargin(2))
-                    .OnClicked_Lambda([WeakThis, TabIdx]()
-                    {
-                        if (WeakThis.IsValid())
-                            WeakThis->RemovePanelFromWindow(DefaultWindowName, TabIdx);
-                        return FReply::Handled();
-                    })
-                    .Visibility(bIsActive ? EVisibility::Visible : EVisibility::Collapsed)
-                    [
-                        SNew(STextBlock)
-                            .Text(FText::FromString(TEXT("\u2715")))
-                            .ColorAndOpacity(FLinearColor(0.6f, 0.6f, 0.6f))
-                            .Font(FCoreStyle::GetDefaultFontStyle("Regular", 8))
-                    ]
-            ];
-
         NewTabBar->AddSlot()
             .AutoWidth()
             .Padding(FMargin(0))
             [
                 SNew(SButton)
-                    .ContentPadding(FMargin(0))
+                    .ContentPadding(FMargin(8, 3, 8, 3))
                     .ButtonColorAndOpacity(bIsActive ? FLinearColor(0.18f, 0.18f, 0.18f) : FLinearColor(0.08f, 0.08f, 0.08f))
                     .OnClicked_Lambda([WeakThis, TabIdx]()
                     {
@@ -78,12 +44,10 @@ void UWindowManager::RebuildMainLayout(FWindowEntry* Entry)
                         return FReply::Handled();
                     })
                     [
-                        SNew(SBorder)
-                            .BorderImage(FCoreStyle::Get().GetBrush("NoBorder"))
-                            .Padding(FMargin(4, 3, 4, 3))
-                            [
-                                TabContent
-                            ]
+                        SNew(STextBlock)
+                            .Text(FText::FromString(TabTitles[i]))
+                            .ColorAndOpacity(bIsActive ? FLinearColor::White : FLinearColor(0.75f, 0.75f, 0.75f))
+                            .Font(FCoreStyle::GetDefaultFontStyle("Regular", 10))
                     ]
             ];
     }
