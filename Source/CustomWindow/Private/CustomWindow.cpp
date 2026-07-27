@@ -1,20 +1,32 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "CustomWindow.h"
+#include "WindowManager.h"
+
 #define LOCTEXT_NAMESPACE "FCustomWindowModule"
+
+static UWindowManager* GlobalWindowManager = nullptr;
 
 void FCustomWindowModule::StartupModule()
 {
-	// This code will execute after your module is loaded into memory; the exact timing is specified in the .uplugin file per-module
+	GlobalWindowManager = NewObject<UWindowManager>();
+	GlobalWindowManager->AddToRoot();
 }
 
 void FCustomWindowModule::ShutdownModule()
 {
-	// This function may be called during shutdown to clean up your module.  For modules that support dynamic reloading,
-	// we call this function before unloading the module.
+	if (GlobalWindowManager)
+	{
+		GlobalWindowManager->DestroyAllWindows();
+		GlobalWindowManager->RemoveFromRoot();
+		GlobalWindowManager = nullptr;
+	}
 }
 
-
+UWindowManager* FCustomWindowModule::GetWindowManager()
+{
+	return GlobalWindowManager;
+}
 
 #undef LOCTEXT_NAMESPACE
 	

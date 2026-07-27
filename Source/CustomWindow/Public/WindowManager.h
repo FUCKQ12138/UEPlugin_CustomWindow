@@ -62,7 +62,6 @@ public:
 private:
     FWindowEntry* FindEntry(const FString& WindowName);
     void RemoveEntry(const FString& WindowName);
-    void RebuildMainLayout(FWindowEntry* Entry);
 
     TMap<FString, TSharedPtr<FWindowEntry>> Windows;
 };

@@ -17,6 +17,9 @@ public:
 
     void DestroyAllWindows();
 
+    UFUNCTION(Exec)
+    void TestTabWindow();
+
     UWindowManager& GetWindowManager()
     {
         return *WindowManagerInstance;

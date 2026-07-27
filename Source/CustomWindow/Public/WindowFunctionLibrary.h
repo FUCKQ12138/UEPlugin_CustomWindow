@@ -48,4 +48,7 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "CustomWindow", meta = (WorldContext = "WorldContextObject"))
     static int32 GetPanelCount(UObject* WorldContextObject, FText PanelName);
+
+    UFUNCTION(BlueprintCallable, Category = "CustomWindow", meta = (WorldContext = "WorldContextObject"))
+    static void TestTabWindow(UObject* WorldContextObject);
 };
