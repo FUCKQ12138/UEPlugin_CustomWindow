@@ -3,6 +3,7 @@
 #include "Widgets/SWindow.h"
 #include "Widgets/Docking/SDockTab.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SSpacer.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Docking/TabManager.h"
 #include "SlateGlobals.h"
@@ -101,15 +102,7 @@ bool UWindowManager::CreateWindow(const FString& TabName, UUserWidget* Widget, c
     {
         if (!WeakThis.IsValid())
             return;
-        auto Ptr = WeakThis->Windows.Find(DefaultWindowName);
-        if (Ptr)
-        {
-            for (auto* W : (*Ptr)->Panels)
-            {
-                if (W) W->RemoveFromRoot();
-            }
-            WeakThis->Windows.Remove(DefaultWindowName);
-        }
+        WeakThis->RemoveEntry(DefaultWindowName);
     });
 
     FSlateApplication::Get().AddWindow(Entry->SlateWindow.ToSharedRef(), true);
@@ -230,9 +223,21 @@ void UWindowManager::RemoveEntry(const FString& WindowName)
     auto Entry = *Ptr;
     Windows.Remove(WindowName);
 
-    if (Entry->SlateWindow.IsValid())
-        Entry->SlateWindow->RequestDestroyWindow();
-
     for (auto* Widget : Entry->Panels)
-        if (Widget) Widget->RemoveFromRoot();
+    {
+        if (Widget)
+        {
+            Widget->RemoveFromRoot();
+            Widget->MarkAsGarbage();
+        }
+    }
+    Entry->Panels.Empty();
+    Entry->TabNames.Empty();
+
+    if (Entry->SlateWindow.IsValid())
+    {
+        Entry->SlateWindow->SetContent(SNew(SSpacer));
+        Entry->SlateWindow->RequestDestroyWindow();
+    }
+    Entry->TabManager.Reset();
 }
