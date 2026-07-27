@@ -65,4 +65,8 @@ private:
     void RebuildMainLayout(FWindowEntry* Entry);
 
     TMap<FString, TSharedPtr<FWindowEntry>> Windows;
+
+    UPROPERTY()
+    TArray<UUserWidget*> WidgetRefs;
+    TArray<FString> TabTitles;
 };
