@@ -57,11 +57,12 @@ public:
     bool DestroyWindow(const FString& WindowName);
     void DestroyAllWindows();
     int32 GetPanelCount(const FString& WindowName) const;
+    int32 FindPanelIndexByTabName(const FString& TabName) const;
 
 private:
     FWindowEntry* FindEntry(const FString& WindowName);
     void RemoveEntry(const FString& WindowName);
-    void RebuildMainLayout(const FString& WindowName, FWindowEntry* Entry);
+    void RebuildMainLayout(FWindowEntry* Entry);
 
     TMap<FString, TSharedPtr<FWindowEntry>> Windows;
 };
