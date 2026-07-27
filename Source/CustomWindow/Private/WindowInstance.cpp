@@ -1,25 +1,22 @@
 #include "WindowInstance.h"
 #include "WindowManager.h"
+#include "CustomWindow.h"
 #include "Blueprint/UserWidget.h"
+#include "Engine/Engine.h"
 
 void UWindowInstance::Shutdown()
 {
-    if (WindowManagerInstance)
-    {
-        WindowManagerInstance->DestroyAllWindows();
-        WindowManagerInstance = nullptr;
-    }
     Super::Shutdown();
 }
 
 void UWindowInstance::OnStart()
 {
-    WindowManagerInstance = NewObject<UWindowManager>();
 }
 
 void UWindowInstance::TestTabWindow()
 {
-    if (!WindowManagerInstance)
+    auto* Mgr = FCustomWindowModule::GetWindowManager();
+    if (!Mgr)
     {
         GEngine->AddOnScreenDebugMessage(-1, 10.f, FColor::Red, TEXT("WindowManager not available"));
         return;
@@ -28,12 +25,12 @@ void UWindowInstance::TestTabWindow()
     UUserWidget* Widget1 = NewObject<UUserWidget>(this);
     UUserWidget* Widget2 = NewObject<UUserWidget>(this);
 
-    WindowManagerInstance->CreateWindow(TEXT("红色面板"), Widget1,
+    Mgr->CreateWindow(TEXT("红色面板"), Widget1,
         FWindowInfo(FVector2D(800, 600), true, false, TEXT("红色面板"), EWindowSizeRule::UserSized, 5.0f));
-    WindowManagerInstance->CreateWindow(TEXT("蓝色面板"), Widget2,
+    Mgr->CreateWindow(TEXT("蓝色面板"), Widget2,
         FWindowInfo(FVector2D(800, 600), true, false, TEXT("蓝色面板"), EWindowSizeRule::UserSized, 5.0f));
 
-    int32 Count = WindowManagerInstance->GetPanelCount(TEXT(""));
+    int32 Count = Mgr->GetPanelCount(TEXT(""));
     if (Count == 2)
     {
         GEngine->AddOnScreenDebugMessage(-1, 10.f, FColor::Green,
@@ -50,8 +47,7 @@ void UWindowInstance::TestTabWindow()
 
 void UWindowInstance::DestroyAllWindows()
 {
-    if (WindowManagerInstance)
-    {
-        WindowManagerInstance->DestroyAllWindows();
-    }
+    auto* Mgr = FCustomWindowModule::GetWindowManager();
+    if (Mgr)
+        Mgr->DestroyAllWindows();
 }

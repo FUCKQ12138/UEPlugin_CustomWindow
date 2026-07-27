@@ -6,10 +6,6 @@
 
 static UWindowManager* GetManager(UObject* WorldContextObject)
 {
-    UGameInstance* Instance = GEngine->GetWorldFromContextObjectChecked(WorldContextObject)->GetGameInstance();
-    auto* WndInst = Cast<UWindowInstance>(Instance);
-    if (WndInst)
-        return &WndInst->GetWindowManager();
     return FCustomWindowModule::GetWindowManager();
 }
 
