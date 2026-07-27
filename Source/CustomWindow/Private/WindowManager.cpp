@@ -48,7 +48,7 @@ bool UWindowManager::CreateWindow(const FString& TabName, UUserWidget* Widget, c
         .SizingRule((ESizingRule)Info.WindowSizingRule)
         .Title(FText::FromString(Info.TitleName))
         .CreateTitleBar(false)
-        .UseOSWindowBorder(true)
+        .UseOSWindowBorder(false)
         .UserResizeBorder(true)
         .LayoutBorder(Info.WindowBorderMargin)
         .HasCloseButton(false)
@@ -68,7 +68,6 @@ bool UWindowManager::CreateWindow(const FString& TabName, UUserWidget* Widget, c
             ->Split
             (
                 FTabManager::NewStack()
-                ->AddTab(FName(*TabName), ETabState::OpenedTab)
             )
         );
 
