@@ -137,6 +137,24 @@ bool UWindowManager::CreateWindow(const FString& WindowName, UUserWidget* Widget
     return true;
 }
 
+int32 UWindowManager::AddPanelToWindow(const FString& WindowName, const FString& TabName, UUserWidget* Widget)
+{
+    if (!Widget)
+        return -1;
+
+    auto* Entry = FindEntry(WindowName);
+    if (!Entry)
+        return -1;
+
+    int32 Index = Entry->Panels.Add(Widget);
+    Entry->TabNames.Add(TabName);
+    Widget->AddToRoot();
+    Entry->ActivePanelIndex = Index;
+    Entry->ContentBox->SetContent(Widget->TakeWidget());
+    RebuildMainLayout(WindowName, Entry);
+    return Index;
+}
+
 bool UWindowManager::SwitchToPanel(const FString& WindowName, int32 PanelIndex)
 {
     auto* Entry = FindEntry(WindowName);

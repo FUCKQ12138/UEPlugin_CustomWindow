@@ -1,0 +1,24 @@
+# Unreal Engine generated
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Build/
+*.sln
+*.suo
+*.sdf
+*.opensdf
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.user
+*.settings
+
+# OS
+.DS_Store
+Thumbs.db

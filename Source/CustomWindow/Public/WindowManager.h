@@ -51,6 +51,7 @@ class CUSTOMWINDOW_API UWindowManager : public UObject
 
 public:
     bool CreateWindow(const FString& WindowName, UUserWidget* Widget, const FWindowInfo& Info);
+    int32 AddPanelToWindow(const FString& WindowName, const FString& TabName, UUserWidget* Widget);
     bool SwitchToPanel(const FString& WindowName, int32 PanelIndex);
     bool RemovePanelFromWindow(const FString& WindowName, int32 PanelIndex);
     bool DestroyWindow(const FString& WindowName);

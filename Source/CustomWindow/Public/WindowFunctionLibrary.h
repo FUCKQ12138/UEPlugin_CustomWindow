@@ -31,6 +31,12 @@ public:
     static void DestroyAllWindow(UObject* WorldContextObject);
 
     UFUNCTION(BlueprintCallable, Category = "CustomWindow", meta = (WorldContext = "WorldContextObject"))
+    static int32 AddPanelToWindow(UObject* WorldContextObject,
+        FText PanelName,
+        FText TabName,
+        UUserWidget* InWidget);
+
+    UFUNCTION(BlueprintCallable, Category = "CustomWindow", meta = (WorldContext = "WorldContextObject"))
     static bool SwitchToPanel(UObject* WorldContextObject,
         FText PanelName,
         int32 PanelIndex);
