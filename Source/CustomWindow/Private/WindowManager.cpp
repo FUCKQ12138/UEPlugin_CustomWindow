@@ -1,245 +1,233 @@
 #include "WindowManager.h"
 #include "Blueprint/UserWidget.h"
-#include "Widgets/Layout/SBox.h"
+#include "Widgets/SOverlay.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/SWindow.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SSpacer.h"
 #include "Framework/Application/SlateApplication.h"
-#include "SlateGlobals.h"
 #include "Styling/CoreStyle.h"
+#include "SlateGlobals.h"
 
-static const FString DefaultWindowName = TEXT("DefaultWindow");
-
-struct FWindowEntry
+void UWindowManager::RebuildContent()
 {
-    TSharedPtr<SWindow> SlateWindow;
-    TSharedPtr<SBox> ContentBox;
-    int32 ActivePanelIndex = 0;
-    FWindowInfo Info;
-};
+	if (!MainWindow.IsValid())
+		return;
 
-void UWindowManager::RebuildMainLayout(FWindowEntry* Entry)
-{
-    auto NewTabBar = SNew(SHorizontalBox);
-    TWeakObjectPtr<UWindowManager> WeakThis(this);
+	ActiveIndex = FMath::Clamp(ActiveIndex, 0, FMath::Max(0, TabTitles.Num() - 1));
 
-    for (int32 i = 0; i < WidgetRefs.Num(); i++)
-    {
-        int32 TabIdx = i;
-        bool bIsActive = (i == Entry->ActivePanelIndex);
+	TSharedRef<SHorizontalBox> TabBox = SNew(SHorizontalBox);
+	TWeakObjectPtr<UWindowManager> WeakThis(this);
+	for (int32 i = 0; i < TabTitles.Num(); i++)
+	{
+		int32 TabIdx = i;
+		TabBox->AddSlot()
+			.AutoWidth()
+			.Padding(FMargin(0))
+			[
+				SNew(SButton)
+					.ContentPadding(FMargin(12, 3, 12, 3))
+					.OnClicked_Lambda([WeakThis, TabIdx]()
+					{
+						if (!WeakThis.IsValid()) return FReply::Handled();
+						WeakThis->ActiveIndex = TabIdx;
+						WeakThis->RebuildContent();
+						return FReply::Handled();
+					})
+					[
+						SNew(STextBlock)
+							.Text(FText::FromString(TabTitles[i]))
+							.Font(FCoreStyle::GetDefaultFontStyle("Regular", 10))
+					]
+			];
+	}
 
-        NewTabBar->AddSlot()
-            .AutoWidth()
-            .Padding(FMargin(2, 0, 2, 0))
-            [
-                SNew(SButton)
-                    .ContentPadding(FMargin(14, 4, 14, 4))
-                    .ButtonColorAndOpacity(bIsActive ? FLinearColor(0.32f, 0.32f, 0.32f) : FLinearColor(0.09f, 0.09f, 0.09f))
-                    .OnClicked_Lambda([WeakThis, TabIdx]()
-                    {
-                        if (WeakThis.IsValid())
-                            WeakThis->SwitchToPanel(DefaultWindowName, TabIdx);
-                        return FReply::Handled();
-                    })
-                    [
-                        SNew(STextBlock)
-                            .Text(FText::FromString(TabTitles[i]))
-                            .ColorAndOpacity(bIsActive ? FLinearColor::White : FLinearColor(0.85f, 0.85f, 0.85f))
-                            .Font(FCoreStyle::GetDefaultFontStyle("Regular", 11))
-                    ]
-            ];
-    }
+	TSharedRef<SOverlay> Overlay = SNew(SOverlay);
+	ContentOverlay = Overlay;
+	for (int32 i = 0; i < UMG_Instances.Num(); i++)
+	{
+		if (!UMG_Instances[i]) continue;
+		Overlay->AddSlot()
+			.HAlign(HAlign_Fill)
+			.VAlign(VAlign_Fill)
+			[
+				SNew(SBox)
+					.Visibility(i == ActiveIndex ? EVisibility::SelfHitTestInvisible : EVisibility::Hidden)
+					[
+						UMG_Instances[i]->TakeWidget()
+					]
+			];
+	}
 
-    Entry->SlateWindow->SetContent(
-        SNew(SVerticalBox)
-        + SVerticalBox::Slot()
-            .AutoHeight()
-            [
-                SNew(SBorder)
-                    .BorderImage(FCoreStyle::Get().GetBrush("ToolPanel.GroupBorder"))
-                    .Padding(FMargin(0))
-                    .BorderBackgroundColor(FLinearColor(0.04f, 0.04f, 0.04f))
-                    [
-                        NewTabBar
-                    ]
-            ]
-        + SVerticalBox::Slot()
-            .FillHeight(1.0f)
-            [
-                SNew(SBorder)
-                    .BorderImage(FCoreStyle::Get().GetBrush("ToolPanel.GroupBorder"))
-                    .BorderBackgroundColor(FLinearColor(0.06f, 0.06f, 0.06f))
-                    .Padding(FMargin(0))
-                    [
-                        Entry->ContentBox.ToSharedRef()
-                    ]
-            ]
-    );
+	MainWindow->SetContent(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot()
+			.AutoHeight()
+			[
+				SNew(SBorder)
+					.BorderImage(FCoreStyle::Get().GetBrush("ToolPanel.GroupBorder"))
+					.Padding(FMargin(0))
+					[
+						TabBox
+					]
+			]
+		+ SVerticalBox::Slot()
+			.FillHeight(1.0f)
+			[
+				Overlay
+			]
+	);
 }
 
-bool UWindowManager::CreateWindow(const FString& TabName, UUserWidget* Widget, const FWindowInfo& Info)
+bool UWindowManager::AddNewWindow(UUserWidget* const InUserWideget, const FString PanelName, FVector2D PanelSize, bool IsTopWindow)
 {
-    if (!Widget)
-        return false;
+	if (!InUserWideget)
+		return false;
+	if (bIsCreatingWindow)
+		return false;
 
-    if (auto* Entry = FindEntry(DefaultWindowName))
-    {
-        WidgetRefs.Add(Widget);
-        TabTitles.Add(TabName);
-        Entry->ActivePanelIndex = WidgetRefs.Num() - 1;
-        Entry->ContentBox->SetContent(Widget->TakeWidget());
-        RebuildMainLayout(Entry);
-        return true;
-    }
+	if (!MainWindow.IsValid())
+	{
+		bIsCreatingWindow = true;
 
-    auto Entry = MakeShared<FWindowEntry>();
-    Entry->Info = Info;
-    Entry->ContentBox = SNew(SBox) [ Widget->TakeWidget() ];
-    WidgetRefs.Add(Widget);
-    TabTitles.Add(TabName);
+		UMG_Instances.Add(InUserWideget);
+		UMG_INS_MAP.Add(PanelName, InUserWideget);
+		TabTitles.Add(PanelName);
+		ActiveIndex = 0;
 
-    Entry->SlateWindow = SNew(SWindow)
-        .ScreenPosition(FVector2D(0, 0))
-        .AutoCenter(EAutoCenter::PrimaryWorkArea)
-        .ClientSize(Info.Size)
-        .SizingRule((ESizingRule)Info.WindowSizingRule)
-        .Title(FText::FromString(Info.TitleName))
-        .CreateTitleBar(true)
-        .UseOSWindowBorder(false)
-        .UserResizeBorder(true)
-        .LayoutBorder(Info.WindowBorderMargin)
-        .HasCloseButton(true)
-        .SupportsMaximize(true)
-        .SupportsMinimize(true)
-        .IsTopmostWindow(Info.IsTop);
+		InUserWideget->TakeWidget();
 
-    TWeakObjectPtr<UWindowManager> WeakThis(this);
-    Entry->SlateWindow->GetOnWindowClosedEvent().AddLambda([WeakThis](const TSharedRef<SWindow>&)
-    {
-        if (!WeakThis.IsValid()) return;
-        auto Ptr = WeakThis->Windows.Find(DefaultWindowName);
-        if (Ptr)
-        {
-            (*Ptr)->SlateWindow.Reset();
-            WeakThis->Windows.Remove(DefaultWindowName);
-        }
-    });
+		MainWindow = SNew(SWindow)
+			.ScreenPosition(FVector2D(0, 0))
+			.AutoCenter(EAutoCenter::PrimaryWorkArea)
+			.ClientSize(PanelSize)
+			.SizingRule(ESizingRule::FixedSize)
+			.Title(FText::FromString(PanelName))
+			.CreateTitleBar(true)
+			.UseOSWindowBorder(false)
+			.UserResizeBorder(true)
+			.LayoutBorder(0.f)
+			.HasCloseButton(true)
+			.SupportsMaximize(true)
+			.IsTopmostWindow(IsTopWindow);
 
-    RebuildMainLayout(&Entry.Get());
+		AllWindows.Add(MainWindow);
 
-    FSlateApplication::Get().AddWindow(Entry->SlateWindow.ToSharedRef(), true);
-    Entry->SlateWindow->SetWindowMode(EWindowMode::Windowed);
-    Entry->SlateWindow->ShowWindow();
-    FSlateThrottleManager::Get().DisableThrottle(true);
+		TWeakObjectPtr<UWindowManager> WeakWin(this);
+		MainWindow->GetOnWindowClosedEvent().AddLambda([WeakWin](const TSharedRef<SWindow>&)
+		{
+			if (!WeakWin.IsValid()) return;
+			WeakWin->MainWindow.Reset();
+			WeakWin->ContentOverlay.Reset();
+			WeakWin->AllWindows.RemoveAll([](const TSharedPtr<SWindow>& W) { return !W.IsValid(); });
+			WeakWin->UMG_Instances.Empty();
+			WeakWin->UMG_INS_MAP.Empty();
+			WeakWin->TabTitles.Empty();
+			WeakWin->ActiveIndex = 0;
+		});
 
-    Windows.Add(DefaultWindowName, Entry);
-    return true;
+		RebuildContent();
+
+		FSlateApplication::Get().AddWindow(MainWindow.ToSharedRef(), true);
+		MainWindow->SetWindowMode(EWindowMode::Windowed);
+		MainWindow->ShowWindow();
+		FSlateThrottleManager::Get().DisableThrottle(true);
+
+		bIsCreatingWindow = false;
+		return true;
+	}
+
+	if (UMG_INS_MAP.Contains(PanelName))
+	{
+		int32 Idx = TabTitles.IndexOfByKey(PanelName);
+		if (Idx >= 0 && UMG_Instances.IsValidIndex(Idx))
+		{
+			UMG_Instances[Idx] = InUserWideget;
+			UMG_INS_MAP[PanelName] = InUserWideget;
+			InUserWideget->TakeWidget();
+			ActiveIndex = Idx;
+			RebuildContent();
+		}
+		return true;
+	}
+
+	UMG_Instances.Add(InUserWideget);
+	UMG_INS_MAP.Add(PanelName, InUserWideget);
+	TabTitles.Add(PanelName);
+	ActiveIndex = TabTitles.Num() - 1;
+	InUserWideget->TakeWidget();
+	RebuildContent();
+	return true;
 }
 
-int32 UWindowManager::AddPanelToWindow(const FString& /*WindowName*/, const FString& TabName, UUserWidget* Widget)
+void UWindowManager::LoadWindow(const FString PanelName, FVector2D WindowSize)
 {
-    if (!Widget) return -1;
-    auto* Entry = FindEntry(DefaultWindowName);
-    if (!Entry) return -1;
-
-    WidgetRefs.Add(Widget);
-    TabTitles.Add(TabName);
-    Entry->ActivePanelIndex = WidgetRefs.Num() - 1;
-    Entry->ContentBox->SetContent(Widget->TakeWidget());
-    RebuildMainLayout(Entry);
-    return WidgetRefs.Num() - 1;
+	if (MainWindow.IsValid())
+	{
+		int32 Idx = TabTitles.IndexOfByKey(PanelName);
+		if (Idx >= 0)
+		{
+			ActiveIndex = Idx;
+			RebuildContent();
+		}
+		return;
+	}
+	if (UUserWidget** Widget = UMG_INS_MAP.Find(PanelName))
+	{
+		AddNewWindow(*Widget, PanelName, WindowSize);
+	}
 }
 
-bool UWindowManager::SwitchToPanel(const FString& /*WindowName*/, int32 PanelIndex)
+void UWindowManager::DestroyWindow(const TSharedRef<SWindow> TRefWindow)
 {
-    auto* Entry = FindEntry(DefaultWindowName);
-    if (!Entry || !WidgetRefs.IsValidIndex(PanelIndex) || !WidgetRefs[PanelIndex])
-        return false;
-    if (Entry->ActivePanelIndex == PanelIndex) return true;
-    Entry->ActivePanelIndex = PanelIndex;
-    Entry->ContentBox->SetContent(WidgetRefs[PanelIndex]->TakeWidget());
-    RebuildMainLayout(Entry);
-    return true;
 }
 
-bool UWindowManager::RemovePanelFromWindow(const FString& /*WindowName*/, int32 PanelIndex)
+bool UWindowManager::DestroyWindow(const FString PanelName)
 {
-    if (!WidgetRefs.IsValidIndex(PanelIndex)) return false;
-    WidgetRefs.RemoveAt(PanelIndex);
-    TabTitles.RemoveAt(PanelIndex);
+	int32 Idx = TabTitles.IndexOfByKey(PanelName);
+	if (Idx < 0)
+		return false;
 
-    if (WidgetRefs.Num() == 0)
-    {
-        DestroyWindow(DefaultWindowName);
-        return true;
-    }
+	UMG_Instances.RemoveAt(Idx);
+	UMG_INS_MAP.Remove(PanelName);
+	TabTitles.RemoveAt(Idx);
 
-    auto* Entry = FindEntry(DefaultWindowName);
-    if (Entry)
-    {
-        if (PanelIndex <= Entry->ActivePanelIndex && Entry->ActivePanelIndex > 0)
-            Entry->ActivePanelIndex--;
-        if (Entry->ActivePanelIndex >= WidgetRefs.Num())
-            Entry->ActivePanelIndex = WidgetRefs.Num() - 1;
-        if (WidgetRefs[Entry->ActivePanelIndex])
-            Entry->ContentBox->SetContent(WidgetRefs[Entry->ActivePanelIndex]->TakeWidget());
-        RebuildMainLayout(Entry);
-    }
-    return true;
+	if (TabTitles.Num() == 0)
+	{
+		DestroyAllWindow();
+		return true;
+	}
+
+	if (ActiveIndex >= TabTitles.Num())
+		ActiveIndex = TabTitles.Num() - 1;
+	RebuildContent();
+	return true;
 }
 
-bool UWindowManager::DestroyWindow(const FString& /*WindowName*/)
+void UWindowManager::DestroyAllWindow()
 {
-    auto* Entry = FindEntry(DefaultWindowName);
-    if (!Entry) return false;
-    RemoveEntry(DefaultWindowName);
-    return true;
-}
+	if (bIsDestroying)
+		return;
+	bIsDestroying = true;
 
-void UWindowManager::DestroyAllWindows()
-{
-    TArray<FString> Names;
-    Windows.GetKeys(Names);
-    for (const FString& Name : Names)
-        RemoveEntry(Name);
-    WidgetRefs.Empty();
-    TabTitles.Empty();
-}
-
-int32 UWindowManager::GetPanelCount(const FString& /*WindowName*/) const
-{
-    return WidgetRefs.Num();
-}
-
-int32 UWindowManager::FindPanelIndexByTabName(const FString& TabName) const
-{
-    for (int32 i = 0; i < TabTitles.Num(); i++)
-        if (TabTitles[i] == TabName) return i;
-    return -1;
-}
-
-FWindowEntry* UWindowManager::FindEntry(const FString& WindowName)
-{
-    auto Ptr = Windows.Find(WindowName);
-    return Ptr ? Ptr->Get() : nullptr;
-}
-
-void UWindowManager::RemoveEntry(const FString& WindowName)
-{
-    auto Ptr = Windows.Find(WindowName);
-    if (!Ptr) return;
-
-    auto Entry = *Ptr;
-    Windows.Remove(WindowName);
-
-    if (Entry->SlateWindow.IsValid())
-    {
-        Entry->SlateWindow->SetContent(SNew(SSpacer));
-        FSlateApplication::Get().DestroyWindowImmediately(Entry->SlateWindow.ToSharedRef());
-    }
-
-    WidgetRefs.Empty();
-    TabTitles.Empty();
+	for (auto& Win : AllWindows)
+	{
+		if (Win.IsValid())
+		{
+			Win->GetOnWindowClosedEvent().Clear();
+			Win->SetContent(SNew(SSpacer));
+			FSlateApplication::Get().DestroyWindowImmediately(Win.ToSharedRef());
+		}
+	}
+	AllWindows.Empty();
+	MainWindow.Reset();
+	ContentOverlay.Reset();
+	UMG_Instances.Empty();
+	UMG_INS_MAP.Empty();
+	TabTitles.Empty();
+	ActiveIndex = 0;
+	bIsDestroying = false;
 }

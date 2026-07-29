@@ -1,130 +1,50 @@
-﻿#include "WindowFunctionLibrary.h"
+﻿// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "WindowFunctionLibrary.h"
 #include "WindowInstance.h"
-#include "CustomWindow.h"
 #include "Blueprint/UserWidget.h"
-#include "Engine/Engine.h"
-
-static UWindowManager* GetManager(UObject* WorldContextObject)
+#include "WindowManager.h"
+#include "WindowInstance.h"
+bool UWindowFunctionLibrary::CreateNewWindow(UGameInstance* Instance,UUserWidget* InWidget,FText PanelName = INVTEXT("FXXK Panel"),FVector2D Size = FVector2D(1280,720), bool IsTopWindow)
 {
-    return FCustomWindowModule::GetWindowManager();
+
+	if (Cast<UWindowInstance>(Instance))
+	{
+		return Cast<UWindowInstance>(Instance)->GetWindowManager().AddNewWindow(InWidget, PanelName.ToString(), Size, IsTopWindow);
+	}
+	//FText TempTextOrigin = FText::FromString("当前gameinstane 类型无法创建自定义窗口，进入项目设置->地图与模式->游戏实例：：更改为 window instance");
+	GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("当前gameinstance类型错误，无法使用custom window 函数接口，进入项目设置->地图与模式->游戏实例：：更改为 window instance"));
+	return false;
+}
+bool UWindowFunctionLibrary::DestroyWindow(UGameInstance *Instance, FString PanelName)
+{
+	if (Cast<UWindowInstance>(Instance))
+	{
+		return Cast<UWindowInstance>(Instance)->GetWindowManager().DestroyWindow(PanelName);
+	}
+	
+	GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("当前gameinstance类型错误，无法使用custom window 函数接口，进入项目设置->地图与模式->游戏实例：：更改为 window instance"));
+	return false;
 }
 
-bool UWindowFunctionLibrary::CreateNewWindow(UObject* WorldContextObject, FText PanelName, UUserWidget* InWidget, FVector2D Size, bool HasClose, bool IsTop, float BorderSize, EWindowSizeRule SizeRule)
+void UWindowFunctionLibrary::LoadWindow(UGameInstance *Instance, FString PanelName, FVector2D Size = FVector2d(1280, 720))
 {
-    auto* Mgr = GetManager(WorldContextObject);
-    if (!Mgr)
-    {
-        GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("GameInstance must be WindowInstance to use CustomWindow"));
-        return false;
-    }
-    FString Name = PanelName.ToString();
-    return Mgr->CreateWindow(Name, InWidget, FWindowInfo(Size, HasClose, IsTop, Name, SizeRule, BorderSize));
+	if (Cast<UWindowInstance>(Instance))
+	{
+		Cast<UWindowInstance>(Instance)->GetWindowManager().LoadWindow(PanelName, Size);
+		return;
+	}
+	
+	GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("当前gameinstance类型错误，无法使用custom window 函数接口，进入项目设置->地图与模式->游戏实例：：更改为 window instance"));
 }
-
-bool UWindowFunctionLibrary::DestroyWindow(UObject* WorldContextObject, FText PanelName)
+void UWindowFunctionLibrary::DestroyAllWindow(UGameInstance *Instance)
 {
-    auto* Mgr = GetManager(WorldContextObject);
-    if (!Mgr)
-    {
-        GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("GameInstance must be WindowInstance to use CustomWindow"));
-        return false;
-    }
-    return Mgr->DestroyWindow(PanelName.ToString());
-}
-
-void UWindowFunctionLibrary::LoadWindow(UObject* WorldContextObject, FText PanelName)
-{
-    auto* Mgr = GetManager(WorldContextObject);
-    if (!Mgr)
-    {
-        GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("GameInstance must be WindowInstance to use CustomWindow"));
-        return;
-    }
-    FString Name = PanelName.ToString();
-    int32 Index = Mgr->FindPanelIndexByTabName(Name);
-    if (Index >= 0)
-        Mgr->SwitchToPanel(Name, Index);
-}
-
-void UWindowFunctionLibrary::DestroyAllWindow(UObject* WorldContextObject)
-{
-    auto* Mgr = GetManager(WorldContextObject);
-    if (!Mgr)
-    {
-        GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("GameInstance must be WindowInstance to use CustomWindow"));
-        return;
-    }
-    Mgr->DestroyAllWindows();
-}
-
-int32 UWindowFunctionLibrary::AddPanelToWindow(UObject* WorldContextObject, FText PanelName, FText TabName, UUserWidget* InWidget)
-{
-    auto* Mgr = GetManager(WorldContextObject);
-    if (!Mgr)
-    {
-        GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("GameInstance must be WindowInstance to use CustomWindow"));
-        return -1;
-    }
-    return Mgr->AddPanelToWindow(PanelName.ToString(), TabName.ToString(), InWidget);
-}
-
-bool UWindowFunctionLibrary::SwitchToPanel(UObject* WorldContextObject, FText PanelName, int32 PanelIndex)
-{
-    auto* Mgr = GetManager(WorldContextObject);
-    if (!Mgr)
-    {
-        GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("GameInstance must be WindowInstance to use CustomWindow"));
-        return false;
-    }
-    return Mgr->SwitchToPanel(PanelName.ToString(), PanelIndex);
-}
-
-bool UWindowFunctionLibrary::RemovePanelFromWindow(UObject* WorldContextObject, FText PanelName, int32 PanelIndex)
-{
-    auto* Mgr = GetManager(WorldContextObject);
-    if (!Mgr)
-    {
-        GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("GameInstance must be WindowInstance to use CustomWindow"));
-        return false;
-    }
-    return Mgr->RemovePanelFromWindow(PanelName.ToString(), PanelIndex);
-}
-
-int32 UWindowFunctionLibrary::GetPanelCount(UObject* WorldContextObject, FText PanelName)
-{
-    auto* Mgr = GetManager(WorldContextObject);
-    if (!Mgr)
-    {
-        GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("GameInstance must be WindowInstance to use CustomWindow"));
-        return 0;
-    }
-    return Mgr->GetPanelCount(PanelName.ToString());
-}
-
-void UWindowFunctionLibrary::TestTabWindow(UObject* WorldContextObject)
-{
-    auto* Mgr = GetManager(WorldContextObject);
-    if (!Mgr)
-    {
-        GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("GameInstance must be WindowInstance to use CustomWindow"));
-        return;
-    }
-
-    UUserWidget* Widget1 = NewObject<UUserWidget>();
-    Widget1->AddToRoot();
-    UUserWidget* Widget2 = NewObject<UUserWidget>();
-    Widget2->AddToRoot();
-
-    Mgr->CreateWindow(TEXT("红色面板"), Widget1, FWindowInfo(FVector2D(800, 600), true, false, TEXT("红色面板"), EWindowSizeRule::UserSized, 5.0f));
-    Mgr->CreateWindow(TEXT("蓝色面板"), Widget2, FWindowInfo(FVector2D(800, 600), true, false, TEXT("蓝色面板"), EWindowSizeRule::UserSized, 5.0f));
-
-    int32 Count = Mgr->GetPanelCount(TEXT(""));
-    UE_LOG(LogTemp, Log, TEXT("TestTabWindow: 面板数=%d"), Count);
-
-    if (Count == 2)
-        GEngine->AddOnScreenDebugMessage(-1, 10.f, FColor::Green,
-            FString::Printf(TEXT("成功: 两个tab在同一个默认窗口中! 面板数=%d"), Count));
-    else
-        GEngine->AddOnScreenDebugMessage(-1, 10.f, FColor::Red,
-            FString::Printf(TEXT("失败: 面板数=%d (应为2)"), Count));
+	if (Cast<UWindowInstance>(Instance))
+	{
+		Cast<UWindowInstance>(Instance)->GetWindowManager().DestroyAllWindow();
+		return;
+	}
+	
+	GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("当前gameinstance类型错误，无法使用custom window 函数接口，进入项目设置->地图与模式->游戏实例：：更改为 window instance"));
 }

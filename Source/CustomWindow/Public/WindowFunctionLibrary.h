@@ -1,54 +1,26 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Kismet/BlueprintFunctionLibrary.h"
-#include "WindowManager.h"
+#include "Blueprint/UserWidget.h"
 #include "WindowFunctionLibrary.generated.h"
 
+/**
+ * 
+ */
+class UUserWidget;
 UCLASS()
 class CUSTOMWINDOW_API UWindowFunctionLibrary : public UBlueprintFunctionLibrary
 {
-    GENERATED_BODY()
-
+	GENERATED_BODY()
 public:
-    UFUNCTION(BlueprintCallable, Category = "CustomWindow", meta = (WorldContext = "WorldContextObject"))
-    static bool CreateNewWindow(UObject* WorldContextObject,
-        FText PanelName,
-        UUserWidget* InWidget,
-        FVector2D Size = FVector2D(1280, 720),
-        bool HasClose = true,
-        bool IsTop = false,
-        float BorderSize = 5.0f,
-        EWindowSizeRule SizeRule = EWindowSizeRule::UserSized);
-
-    UFUNCTION(BlueprintCallable, Category = "CustomWindow", meta = (WorldContext = "WorldContextObject"))
-    static bool DestroyWindow(UObject* WorldContextObject, FText PanelName);
-
-    UFUNCTION(BlueprintCallable, Category = "CustomWindow", meta = (WorldContext = "WorldContextObject"))
-    static void LoadWindow(UObject* WorldContextObject, FText PanelName);
-
-    UFUNCTION(BlueprintCallable, Category = "CustomWindow", meta = (WorldContext = "WorldContextObject"))
-    static void DestroyAllWindow(UObject* WorldContextObject);
-
-    UFUNCTION(BlueprintCallable, Category = "CustomWindow", meta = (WorldContext = "WorldContextObject"))
-    static int32 AddPanelToWindow(UObject* WorldContextObject,
-        FText PanelName,
-        FText TabName,
-        UUserWidget* InWidget);
-
-    UFUNCTION(BlueprintCallable, Category = "CustomWindow", meta = (WorldContext = "WorldContextObject"))
-    static bool SwitchToPanel(UObject* WorldContextObject,
-        FText PanelName,
-        int32 PanelIndex);
-
-    UFUNCTION(BlueprintCallable, Category = "CustomWindow", meta = (WorldContext = "WorldContextObject"))
-    static bool RemovePanelFromWindow(UObject* WorldContextObject,
-        FText PanelName,
-        int32 PanelIndex);
-
-    UFUNCTION(BlueprintCallable, Category = "CustomWindow", meta = (WorldContext = "WorldContextObject"))
-    static int32 GetPanelCount(UObject* WorldContextObject, FText PanelName);
-
-    UFUNCTION(BlueprintCallable, Category = "CustomWindow", meta = (WorldContext = "WorldContextObject"))
-    static void TestTabWindow(UObject* WorldContextObject);
+	UFUNCTION(BlueprintCallable, Category = CustomWindow)
+	 static bool CreateNewWindow(UGameInstance* Instance,UUserWidget* InWidget,FText PanelName,FVector2D Size, bool IsTopWindow = true);
+	UFUNCTION(BlueprintCallable, Category = CustomWindow)
+	static bool DestroyWindow(UGameInstance *Instance, FString PanelName);
+	UFUNCTION(BlueprintCallable, Category = CustomWindow)
+	static void LoadWindow(UGameInstance *Instance, FString PanelName, FVector2D Size);
+	UFUNCTION(BlueprintCallable, Category = CustomWindow)
+	static void DestroyAllWindow(UGameInstance *Instance);
 };

@@ -1,9 +1,9 @@
 {
 	"FileVersion": 3,
 	"Version": 1,
-	"VersionName": "2.0",
+	"VersionName": "2.1",
 	"FriendlyName": "CustomWindow",
-	"Description": "运行时多标签窗口插件 - UMG UserWidget 转 Slate 窗口，支持多 Tab 合并/拖拽分离",
+	"Description": "运行时多标签窗口插件 - UMG UserWidget 显示为 Slate 多Tab窗口，兼容历史项目 API",
 	"Category": "Other",
 	"CreatedBy": "Mr_Joker",
 	"CreatedByURL": "",
