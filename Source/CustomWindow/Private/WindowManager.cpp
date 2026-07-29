@@ -109,7 +109,7 @@ bool UWindowManager::AddNewWindow(UUserWidget* const InUserWideget, const FStrin
 			.AutoCenter(EAutoCenter::PrimaryWorkArea)
 			.ClientSize(PanelSize)
 			.SizingRule(ESizingRule::UserSized)
-			.Title(FText::FromString(PanelName))
+			.Title(FText::GetEmpty())
 			.CreateTitleBar(true)
 			.UseOSWindowBorder(false)
 			.UserResizeBorder(true)
