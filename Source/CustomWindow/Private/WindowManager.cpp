@@ -19,6 +19,9 @@ void UWindowManager::RebuildContent()
 
 	ActiveIndex = FMath::Clamp(ActiveIndex, 0, FMath::Max(0, TabTitles.Num() - 1));
 
+	if (TabSizes.IsValidIndex(ActiveIndex))
+		MainWindow->Resize(TabSizes[ActiveIndex]);
+
 	TSharedRef<SHorizontalBox> TabBox = SNew(SHorizontalBox);
 	TWeakObjectPtr<UWindowManager> WeakThis(this);
 	for (int32 i = 0; i < TabTitles.Num(); i++)
@@ -96,6 +99,7 @@ bool UWindowManager::AddNewWindow(UUserWidget* const InUserWideget, const FStrin
 		UMG_Instances.Add(InUserWideget);
 		UMG_INS_MAP.Add(PanelName, InUserWideget);
 		TabTitles.Add(PanelName);
+		TabSizes.Add(PanelSize);
 		ActiveIndex = 0;
 
 		InUserWideget->TakeWidget();
@@ -104,7 +108,7 @@ bool UWindowManager::AddNewWindow(UUserWidget* const InUserWideget, const FStrin
 			.ScreenPosition(FVector2D(0, 0))
 			.AutoCenter(EAutoCenter::PrimaryWorkArea)
 			.ClientSize(PanelSize)
-			.SizingRule(ESizingRule::FixedSize)
+			.SizingRule(ESizingRule::UserSized)
 			.Title(FText::FromString(PanelName))
 			.CreateTitleBar(true)
 			.UseOSWindowBorder(false)
@@ -126,6 +130,7 @@ bool UWindowManager::AddNewWindow(UUserWidget* const InUserWideget, const FStrin
 			WeakWin->UMG_Instances.Empty();
 			WeakWin->UMG_INS_MAP.Empty();
 			WeakWin->TabTitles.Empty();
+			WeakWin->TabSizes.Empty();
 			WeakWin->ActiveIndex = 0;
 		});
 
@@ -147,6 +152,7 @@ bool UWindowManager::AddNewWindow(UUserWidget* const InUserWideget, const FStrin
 		{
 			UMG_Instances[Idx] = InUserWideget;
 			UMG_INS_MAP[PanelName] = InUserWideget;
+			TabSizes[Idx] = PanelSize;
 			InUserWideget->TakeWidget();
 			ActiveIndex = Idx;
 			RebuildContent();
@@ -157,6 +163,7 @@ bool UWindowManager::AddNewWindow(UUserWidget* const InUserWideget, const FStrin
 	UMG_Instances.Add(InUserWideget);
 	UMG_INS_MAP.Add(PanelName, InUserWideget);
 	TabTitles.Add(PanelName);
+	TabSizes.Add(PanelSize);
 	ActiveIndex = TabTitles.Num() - 1;
 	InUserWideget->TakeWidget();
 	RebuildContent();
@@ -194,6 +201,7 @@ bool UWindowManager::DestroyWindow(const FString PanelName)
 	UMG_Instances.RemoveAt(Idx);
 	UMG_INS_MAP.Remove(PanelName);
 	TabTitles.RemoveAt(Idx);
+	TabSizes.RemoveAt(Idx);
 
 	if (TabTitles.Num() == 0)
 	{
@@ -228,6 +236,7 @@ void UWindowManager::DestroyAllWindow()
 	UMG_Instances.Empty();
 	UMG_INS_MAP.Empty();
 	TabTitles.Empty();
+	TabSizes.Empty();
 	ActiveIndex = 0;
 	bIsDestroying = false;
 }

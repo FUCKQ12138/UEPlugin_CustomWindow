@@ -33,5 +33,6 @@ private:
 	TArray<UUserWidget*> UMG_Instances;
 	TMap<FString, UUserWidget*> UMG_INS_MAP;
 	TArray<FString> TabTitles;
+	TArray<FVector2D> TabSizes;
 	int32 ActiveIndex = 0;
 };
