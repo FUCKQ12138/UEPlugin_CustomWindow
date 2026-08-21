@@ -32,7 +32,7 @@ void UWindowManager::RebuildContent()
 			.Padding(FMargin(0))
 			[
 				SNew(SButton)
-					.ContentPadding(FMargin(12, 3, 12, 3))
+					.ContentPadding(FMargin(20, 8, 20, 8))
 					.OnClicked_Lambda([WeakThis, TabIdx]()
 					{
 						if (!WeakThis.IsValid()) return FReply::Handled();
@@ -43,7 +43,7 @@ void UWindowManager::RebuildContent()
 					[
 						SNew(STextBlock)
 							.Text(FText::FromString(TabTitles[i]))
-							.Font(FCoreStyle::GetDefaultFontStyle("Regular", 10))
+							.Font(FCoreStyle::GetDefaultFontStyle("Regular", 14))
 					]
 			];
 	}
@@ -85,12 +85,73 @@ void UWindowManager::RebuildContent()
 	);
 }
 
-bool UWindowManager::AddNewWindow(UUserWidget* const InUserWideget, const FString PanelName, FVector2D PanelSize, bool IsTopWindow)
+bool UWindowManager::AddNewWindow(UUserWidget* const InUserWideget, const FString PanelName, FVector2D PanelSize, bool IsTopWindow, bool bIsIndependent)
 {
 	if (!InUserWideget)
 		return false;
 	if (bIsCreatingWindow)
 		return false;
+
+	// Independent window: not part of the tab container, managed by its own SWindow
+	if (bIsIndependent)
+	{
+		if (TSharedPtr<SWindow>* Existing = IndependentWindows.Find(PanelName))
+		{
+			// Refresh the content of the existing independent window
+			if (Existing->IsValid())
+			{
+				IndependentWidgets.FindOrAdd(PanelName) = InUserWideget;
+				InUserWideget->TakeWidget();
+				(*Existing)->SetContent(InUserWideget->TakeWidget());
+				(*Existing)->ShowWindow();
+			}
+			else
+			{
+				IndependentWindows.Remove(PanelName);
+				IndependentWidgets.Remove(PanelName);
+			}
+			return true;
+		}
+
+		bIsCreatingWindow = true;
+
+		TSharedRef<SWindow> Win = SNew(SWindow)
+			.ScreenPosition(FVector2D(0, 0))
+			.AutoCenter(EAutoCenter::PrimaryWorkArea)
+			.ClientSize(PanelSize)
+			.SizingRule(ESizingRule::UserSized)
+			.Title(FText::GetEmpty())
+			.CreateTitleBar(true)
+			.UseOSWindowBorder(false)
+			.UserResizeBorder(true)
+			.LayoutBorder(0.f)
+			.HasCloseButton(true)
+			.SupportsMaximize(true)
+			.IsTopmostWindow(IsTopWindow);
+
+		Win->SetContent(InUserWideget->TakeWidget());
+
+		IndependentWindows.Add(PanelName, Win);
+		IndependentWidgets.Add(PanelName, InUserWideget);
+		AllWindows.Add(Win);
+
+		TWeakObjectPtr<UWindowManager> WeakWin(this);
+		Win->GetOnWindowClosedEvent().AddLambda([WeakWin, PanelName](const TSharedRef<SWindow>&)
+		{
+			if (!WeakWin.IsValid()) return;
+			WeakWin->IndependentWindows.Remove(PanelName);
+			WeakWin->IndependentWidgets.Remove(PanelName);
+			WeakWin->AllWindows.RemoveAll([](const TSharedPtr<SWindow>& W) { return !W.IsValid(); });
+		});
+
+		FSlateApplication::Get().AddWindow(Win, true);
+		Win->SetWindowMode(EWindowMode::Windowed);
+		Win->ShowWindow();
+		FSlateThrottleManager::Get().DisableThrottle(true);
+
+		bIsCreatingWindow = false;
+		return true;
+	}
 
 	if (!MainWindow.IsValid())
 	{
@@ -172,6 +233,15 @@ bool UWindowManager::AddNewWindow(UUserWidget* const InUserWideget, const FStrin
 
 void UWindowManager::LoadWindow(const FString PanelName, FVector2D WindowSize)
 {
+	// Show or recreate an independent window
+	if (IndependentWindows.Contains(PanelName) || IndependentWidgets.Contains(PanelName))
+	{
+		if (UUserWidget** Widget = IndependentWidgets.Find(PanelName))
+		{
+			AddNewWindow(*Widget, PanelName, WindowSize, true, true);
+		}
+		return;
+	}
 	if (MainWindow.IsValid())
 	{
 		int32 Idx = TabTitles.IndexOfByKey(PanelName);
@@ -194,6 +264,20 @@ void UWindowManager::DestroyWindow(const TSharedRef<SWindow> TRefWindow)
 
 bool UWindowManager::DestroyWindow(const FString PanelName)
 {
+	// Destroy an independent window if it exists
+	if (TSharedPtr<SWindow>* Win = IndependentWindows.Find(PanelName))
+	{
+		if (Win->IsValid())
+		{
+			Win->Get()->GetOnWindowClosedEvent().Clear();
+			Win->Get()->SetContent(SNew(SSpacer));
+			FSlateApplication::Get().DestroyWindowImmediately(Win->ToSharedRef());
+		}
+		IndependentWindows.Remove(PanelName);
+		IndependentWidgets.Remove(PanelName);
+		return true;
+	}
+
 	int32 Idx = TabTitles.IndexOfByKey(PanelName);
 	if (Idx < 0)
 		return false;
@@ -237,6 +321,8 @@ void UWindowManager::DestroyAllWindow()
 	UMG_INS_MAP.Empty();
 	TabTitles.Empty();
 	TabSizes.Empty();
+	IndependentWindows.Empty();
+	IndependentWidgets.Empty();
 	ActiveIndex = 0;
 	bIsDestroying = false;
 }

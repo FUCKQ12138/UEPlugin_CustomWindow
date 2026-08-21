@@ -15,7 +15,7 @@ class CUSTOMWINDOW_API UWindowManager : public UObject
 {
 	GENERATED_BODY()
 public:
-	bool AddNewWindow(UUserWidget* const InUserWideget, const FString PanelName, FVector2D PanelSize, bool IsTopWindow = true);
+	bool AddNewWindow(UUserWidget* const InUserWideget, const FString PanelName, FVector2D PanelSize, bool IsTopWindow = true, bool bIsIndependent = false);
 	void LoadWindow(const FString PanelName,FVector2D WindowSize = FVector2D(1280,720));
 	void DestroyWindow(const TSharedRef<SWindow> TRefWindow);
 	bool DestroyWindow(const FString PanelName);
@@ -35,4 +35,9 @@ private:
 	TArray<FString> TabTitles;
 	TArray<FVector2D> TabSizes;
 	int32 ActiveIndex = 0;
+
+	// Independent windows are not managed by the tab container
+	UPROPERTY()
+	TMap<FString, UUserWidget*> IndependentWidgets;
+	TMap<FString, TSharedPtr<SWindow>> IndependentWindows;
 };

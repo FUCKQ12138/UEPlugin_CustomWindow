@@ -1,4 +1,4 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
+// Fill out your copyright notice in the Description page of Project Settings.
 
 
 #include "WindowFunctionLibrary.h"
@@ -6,12 +6,12 @@
 #include "Blueprint/UserWidget.h"
 #include "WindowManager.h"
 #include "WindowInstance.h"
-bool UWindowFunctionLibrary::CreateNewWindow(UGameInstance* Instance,UUserWidget* InWidget,FText PanelName = INVTEXT("FXXK Panel"),FVector2D Size = FVector2D(1280,720), bool IsTopWindow)
+bool UWindowFunctionLibrary::CreateNewWindow(UGameInstance* Instance,UUserWidget* InWidget,FText PanelName = INVTEXT("FXXK Panel"),FVector2D Size = FVector2D(1280,720), bool IsTopWindow, bool bIsIndependent)
 {
 
 	if (Cast<UWindowInstance>(Instance))
 	{
-		return Cast<UWindowInstance>(Instance)->GetWindowManager().AddNewWindow(InWidget, PanelName.ToString(), Size, IsTopWindow);
+		return Cast<UWindowInstance>(Instance)->GetWindowManager().AddNewWindow(InWidget, PanelName.ToString(), Size, IsTopWindow, bIsIndependent);
 	}
 	//FText TempTextOrigin = FText::FromString("当前gameinstane 类型无法创建自定义窗口，进入项目设置->地图与模式->游戏实例：：更改为 window instance");
 	GEngine->AddOnScreenDebugMessage(-1, 60.f, FColor::Red, TEXT("当前gameinstance类型错误，无法使用custom window 函数接口，进入项目设置->地图与模式->游戏实例：：更改为 window instance"));

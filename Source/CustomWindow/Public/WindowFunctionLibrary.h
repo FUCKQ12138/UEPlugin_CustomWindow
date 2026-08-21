@@ -16,7 +16,7 @@ class CUSTOMWINDOW_API UWindowFunctionLibrary : public UBlueprintFunctionLibrary
 	GENERATED_BODY()
 public:
 	UFUNCTION(BlueprintCallable, Category = CustomWindow)
-	 static bool CreateNewWindow(UGameInstance* Instance,UUserWidget* InWidget,FText PanelName,FVector2D Size, bool IsTopWindow = true);
+	 static bool CreateNewWindow(UGameInstance* Instance,UUserWidget* InWidget,FText PanelName,FVector2D Size, bool IsTopWindow = true, bool bIsIndependent = false);
 	UFUNCTION(BlueprintCallable, Category = CustomWindow)
 	static bool DestroyWindow(UGameInstance *Instance, FString PanelName);
 	UFUNCTION(BlueprintCallable, Category = CustomWindow)
